@@ -1,268 +1,162 @@
-# FINOVA — Learn Money. Master Decisions.
+# FINOVA: learn money by doing
 
-FINOVA is a gamified financial literacy and investment simulator that teaches users how to manage money, save, understand investment concepts, and make informed financial decisions through interactive lessons, virtual trading, financial-life scenarios, and decision replay.
+FINOVA is a money-learning game. You get **₹1,00,000 of pretend money** and practise with it:
 
-> **Strictly Educational Simulation**: This application does not connect to live market brokerages, execute real-money transactions, or provide actual financial advice.
+| Page        | What you do there |
+| ----------- | ----------------- |
+| **Home**    | See all your money in one place, your Money Skills score, what to do next, and your **badges**. |
+| **Money**   | Add income, record spending, and put money into **savings jars** (an Emergency fund jar is ready for you). Set a **monthly plan**: salary, bills and an auto-save into a jar, shown against the 50/30/20 guide. |
+| **Invest**  | Try five practice funds, from a safe Fixed Deposit to risky Small Companies. **Skip ahead a month or a whole year** to see prices move. A **"What if?" calculator** shows how saving a little every month grows over the years. |
+| **Learn**   | Nine 3-minute lessons in plain words, each with a 3-question quiz. |
+| **Choices** | "What would you do?" real-life money moments, rated **Great / Okay / Risky**. |
+| **Ask**     | Ask the money coach anything. Each answer suggests follow-up questions you can tap. |
 
----
+Any money word on screen is underlined. Tap it to see what it means. Money boxes add Indian commas as you type and say big amounts in words ("1,50,000 = 1.5 lakh").
 
-## 🏗️ Architecture & Technology Stack
+FINOVA has **light and dark mode** (it follows your device until you choose), and it can be **installed as an app** on phones and computers. Look for "Install app" in the menu.
 
-- **Frontend**:
-  - React 19 + Vite
-  - Tailwind CSS (Fintech Theme)
-  - Lucide React (Iconography)
-  - Recharts (Financial and Portfolio Charts)
-- **Backend**:
-  - Node.js (v20+) / Express.js
-  - SQLite (Native `node:sqlite` engine with WAL mode and foreign key enforcement)
-  - REST API Architecture
-- **Financial Rule Engine**:
-  - Integer minor currency units (paise / cents) to prevent floating-point inaccuracies
-  - Conservation of money guarantee (transfers between cash, savings, and investments do not leak or mint unauthorized capital)
-  - Deterministic 100-point Financial Literacy & Smart Decisions scoring rubric
+> Everything is pretend. FINOVA never touches real money and is not financial advice.
 
 ---
 
-## 📁 Project Structure
+## Run it
 
-```
-FINOVA/
-├── package.json              # Root workspace scripts
-├── README.md                 # Setup and run instructions
-├── client/                   # Frontend Vite + React application
-│   ├── index.html            # Main HTML with Inter typography & metadata
-│   ├── package.json          # Client dependencies
-│   ├── postcss.config.js     # PostCSS configuration
-│   ├── tailwind.config.js    # Tailwind config with custom FINOVA fintech palette
-│   ├── vite.config.js        # Vite config with /api reverse proxy to port 5000
-│   └── src/
-│       ├── App.jsx           # Initial verification view & API status check
-│       ├── index.css         # Tailwind directives & global styling
-│       └── main.jsx          # React DOM entry point
-└── server/                   # Backend Node.js + Express + SQLite application
-    ├── package.json          # Server dependencies
-    ├── data/                 # SQLite database storage (auto-generated)
-    └── src/
-        ├── config.js         # Port and environment configuration
-        ├── index.js          # Express app, middleware, routes, and error handlers
-        └── db/
-            └── database.js   # SQLite database connection & pragmas
-```
+You need **Node.js 22.13 or newer** (it uses Node's built-in SQLite).
 
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-- **Node.js**: v20 or v22+ (verified with Node v24)
-- **npm**: v10+
-
-### 1. Installation
-
-Install dependencies for both backend and frontend from the root:
 ```bash
-# From the FINOVA root directory
-npm run install:all
+npm run install:all   # install everything (first time only)
+
+npm run dev:server    # terminal 1: API on http://localhost:5000
+npm run dev:client    # terminal 2: app on http://localhost:3000
 ```
 
-Or install separately:
-```bash
-# Server dependencies
-cd server
-npm install
+Open http://localhost:3000.
 
-# Client dependencies
-cd ../client
-npm install
-```
-
-### 2. Running the Application
-
-You can run the backend and frontend in separate terminal windows:
-
-#### Terminal 1 — Start the Backend Server (Port 5000)
-```bash
-npm run dev:server
-# or: cd server && npm run dev
-```
-The server will start at `http://localhost:5000` with `/api/health` available.
-
-#### Terminal 2 — Start the Frontend Dev Server (Port 3000)
-```bash
-npm run dev:client
-# or: cd client && npm run dev
-```
-The frontend will open at `http://localhost:3000` with requests to `/api/*` proxied to the backend.
+Run the backend tests with `npm test`.
 
 ---
 
-## 🩺 Health Check Verification
+## How it's built
 
-Test the backend health check directly via `curl` or browser:
-```bash
-curl http://localhost:5000/api/health
+```
+client/                 React 19 + Vite + Tailwind CSS 4 + Motion
+  src/
+    App.jsx             page layout + navigation
+    lib/store.jsx       app state: data from the server, toasts, current page
+    lib/api.js          talks to the server
+    lib/glossary.js     the plain-language explanations for underlined words
+    pages/              one file per page (Home, Money, Invest, Learn, Choices, Ask)
+    components/ui/      buttons, dialogs, charts, animated numbers…
+
+server/                 Node + Express + SQLite
+  src/
+    app.js              sets up the API
+    db.js               the database (6 small tables)
+    config.js           settings (all can be changed with environment variables)
+    content/            lessons, challenges and funds, written in plain language
+    features/           one file per feature: its routes and logic together
+  test/api.test.js      tests for every feature
 ```
 
-Expected Response:
-```json
-{
-  "status": "healthy",
-  "app": "FINOVA API",
-  "tagline": "Learn Money. Master Decisions.",
-  "version": "1.0.0",
-  "timestamp": "2026-10-12T...",
-  "uptime": 12,
-  "database": "connected"
-}
-```
+### The one idea that keeps it simple
+
+`GET /api/state` returns **everything** the app shows. Every action (add money, invest, finish a quiz…) replies with a short message **plus the fresh state**, so the screen is always correct without extra requests.
+
+### API
+
+| Action | Request |
+| --- | --- |
+| Get everything | `GET /api/state` |
+| Add income / record spending | `POST /api/money/income` · `POST /api/money/spend` with `{ amount, note }` |
+| New jar · edit · delete | `POST /api/goals` `{ name, target, emoji }` · `PATCH /api/goals/:id` · `DELETE /api/goals/:id` |
+| Move money into / out of a jar | `POST /api/goals/:id/add` · `POST /api/goals/:id/take` with `{ amount }` |
+| Invest / take money out | `POST /api/invest/:fundId/buy` `{ amount }` · `POST /api/invest/:fundId/sell` `{ amount }` or `{ all: true }` |
+| Skip ahead (pays salary and bills, runs auto-save, moves prices) | `POST /api/next-month` (optional `{ months: 1–12 }`) |
+| Change the monthly plan | `PATCH /api/plan` with `{ salary, bills, autosave, autosaveGoalId }` |
+| Read a lesson | `GET /api/lessons/:id` (quiz answers hidden) |
+| Check one answer · finish quiz | `POST /api/lessons/:id/check` `{ question, choice }` · `POST /api/lessons/:id/finish` `{ answers }` |
+| Read / answer a challenge | `GET /api/challenges/:id` · `POST /api/challenges/:id` `{ choiceId }` |
+| Ask the coach | `POST /api/coach` `{ question }` |
+| Start over | `POST /api/reset` |
+
+Mistakes (like spending more than you have) return status `400` with a friendly `{ error }` message that the app shows as-is.
+
+### Money Skills score (0–100)
+
+Points come from **habits, not wealth**. Having more money never raises your score.
+
+| Part | Points | How to earn them |
+| --- | --- | --- |
+| Saving | 24 | Fill the Emergency fund jar (16), save toward your own jars (8) |
+| Learning | 36 | 4 per lesson, based on your best quiz result |
+| Choices | 25 | 5 per challenge: Great 5, Okay 3, Risky 1 |
+| Investing | 15 | First investment (5), own 3+ funds (5), keep high-risk under half (5) |
+
+### Loading and errors
+
+Each page's code loads only when needed (then the rest load quietly in the background), so the app opens faster. While a page loads you see a page-shaped skeleton, and if a page ever crashes you get a friendly "This page hit a snag" screen with *Try again* and *Go home*, not a blank screen (`components/PageStates.jsx`).
+
+### Monthly plan
+
+Every time a month passes (`server/src/features/plan.js`):
+1. Your **salary** is paid into your spending money.
+2. Your **bills** are paid. If spending money runs out, your **Emergency fund jar covers the rest**. If that runs out too, you were short that month.
+3. Your **auto-save** moves into the jar you chose ("pay yourself first"), if you can afford it. It never overfills a jar: once the jar reaches its goal, auto-save pauses and asks you to pick a new one.
+4. Fund prices move.
+
+Skipping a whole year writes one activity line per kind (for example "Salary × 12 months"), so the list stays readable.
+
+### Badges
+
+Ten small achievements (First save, Safety net, Perfect quiz, Patient investor…) are worked out from your progress in `server/src/features/state.js`. When one unlocks, the app shows a special pop-up with a little confetti.
+
+### Fund prices
+
+Prices come from a simple formula (steady growth plus a wave for ups and downs), so the same month always gives the same price. Safe funds barely wiggle; risky ones swing a lot. See `server/src/content/funds.js`.
+
+### The coach
+
+The coach doesn't use any AI model or outside service. It has built-in answers for common beginner questions (emergency funds, budgeting, risk, compound growth, scams…), and they use your own numbers, for example "How am I doing?". To teach it something new, add a topic to `TOPICS` in `server/src/features/coach.js`.
+
+### Motion
+
+The app uses the [Motion](https://motion.dev) library. Each animation has a job: showing what changed, where something came from, or confirming an action.
+
+| What you see | Why it's there | Where |
+| --- | --- | --- |
+| Soft colour glows drift behind the app, change colour per page, lean towards the cursor and move with scrolling | Gives each page its own mood and a sense of depth | `components/AmbientBackground.jsx` |
+| The "What if?" chart reshapes live as you drag the sliders | Makes compound growth something you can feel | `components/GrowthCalculator.jsx` |
+| Badges pop in with a little spin when unlocked | Rewards good habits | `components/ui/Toasts.jsx` |
+| Numbers roll digit by digit | You can *see* money and points change | `components/ui/RollingNumber.jsx` |
+| Savings jars fill with liquid that sloshes when the level changes | Makes "saving toward a goal" visible | `components/ui/JarFill.jsx` |
+| "+5 pts" floats up from your score | Connects an action to the points it earned | `ScoreDeltas` in `components/ui/MotionKit.jsx` |
+| Prices and gains briefly light up after "Skip ahead 1 month" | Shows what moved | `useFlash` in `MotionKit.jsx` |
+| Charts draw in, then reshape to new prices | Shows the trend changing | `components/ui/Charts.jsx` |
+| Lesson and challenge icons fly from the card into the dialog | Keeps you oriented | `layoutId` in `pages/Learn.jsx`, `pages/Choices.jsx` |
+| New activity slides in at the top with a highlight | Shows what just happened | `components/ActivityList.jsx` |
+| Pages slide in from the side you navigated towards | Gives a sense of place | `App.jsx` |
+| Cards reveal as you scroll and lift on hover | Gentle polish | `Reveal` in `MotionKit.jsx` |
+| Dialogs are swipe-down sheets on phones; toasts swipe away | Natural mobile gestures | `components/ui/Modal.jsx`, `Toasts.jsx` |
+| Coach answers fade in word by word, then follow-up questions stagger in | Feels like a reply, and keeps you learning | `pages/Ask.jsx` |
+| Activity filters slide a highlight between them; the list rearranges smoothly | Find things without losing your place | `components/ActivityList.jsx` |
+| A thin bar fills as you scroll a lesson | Shows how much is left to read | `progress` in `components/ui/Modal.jsx` |
+| On phones, the top bar tucks away while you scroll down | More room to read | `MobileTopBar` in `components/Nav.jsx` |
+| Confetti for a filled jar, perfect quiz or great choice | Celebrates rare wins | `components/ui/Celebrate.jsx` |
+
+Everyday motion uses soft springs with no bounce; only rare happy moments get a little bounce. Buttons you press often use a quick CSS press effect instead. Everything follows the device's **reduce motion** setting: positions and sizes change instantly, the background stays still, and the confetti is skipped.
 
 ---
 
-## 🎯 Phased Roadmap
+## Installable app (PWA)
 
-- [x] **Phase 1**: Workspace Inspection, Project Scaffold, Dependencies, SQLite Setup, and Health Endpoint Verification.
-- [x] **Phase 2**: Virtual Wallet & Transaction Ledger (₹1,00,000 virtual balance, paise precision, atomic transactions, overdraft prevention, Indian Rupee formatting, responsive UI).
-- [x] **Phase 3**: Savings Goals & Emergency Fund (Dedicated emergency cushion, purpose-driven custom goals, zero-leakage accounting, progress metrics).
-- [x] **Phase 4**: Learn to Invest Academy (15 curated lessons, Indian Rupee case studies, server-graded quizzes, 25-point Financial Knowledge Score).
-- [x] **Phase 5**: Fictional Investment Marketplace & Portfolio (6 educational asset classes, deterministic pricing engine, buy/sell atomic validation, Recharts asset allocation, zero wealth-leakage).
-- [x] **Phase 7**: 100-Point Financial Literacy Score & Leaderboard (4 scoring pillars, percentage-based savings fairness, duplicate prevention, personal milestones roadmap).
-- [ ] **Phase 8**: AI Financial Mentor (LLM API integration with read-only educational guidance).
+`client/public/manifest.webmanifest` and `client/public/sw.js` make FINOVA installable. The service worker only runs in the **built** app (`npm run build`), never during development:
+- Pages load from the network first, with a saved copy for offline use.
+- Built JS/CSS/icons are cached (their file names change with every build, so updates come through).
+- `/api` is never cached, so your money is always live. When offline, the app explains that it needs a connection.
 
----
+## Deploying
 
-## 💳 Core API Endpoints
+- **Server** (e.g. Render): `npm start` in `server/`. Set `CLIENT_ORIGIN` to your website's address and `DB_PATH` to a persistent disk path (e.g. `/var/data/finova.db`).
+- **Client** (e.g. Vercel): build with `npm run build` in `client/`. Set `VITE_API_BASE_URL` to your server's address.
 
-### Virtual Wallet & Transaction Ledger (Phase 2)
-All monetary values are calculated and validated strictly in integer minor units (**paise**, where ₹1.00 = 100 paise) to eliminate floating-point arithmetic errors.
-
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/wallet` | Fetch current virtual wallet state (cash, savings, total) |
-| `GET` | `/api/wallet/categories` | Retrieve valid income and expense categories |
-| `GET` | `/api/transactions` | Query ledger audit history (sorted newest first, with pagination) |
-| `POST` | `/api/wallet/income` | Credit simulated income (`amount`, `category`, `description`) |
-| `POST` | `/api/wallet/expense` | Debit simulated expense with overdraft prevention |
-| `POST` | `/api/wallet/transfer-to-savings` | Allocate cash to savings buffer (guarantees conservation of money) |
-| `POST` | `/api/wallet/withdraw-from-savings` | Transfer savings back to available liquid cash |
-
-### Savings Goals & Emergency Fund (Phase 3)
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/goals` | List all goals with progress percentages, target/saved amounts, and totals |
-| `GET` | `/api/goals/categories` | Predefined goal categories (Emergency, Education, Tech, Travel, etc.) |
-| `GET` | `/api/goals/emergency-fund` | Dedicated Emergency Fund goal details & core financial principles |
-| `POST` | `/api/goals` | Create a new savings goal (`name`, `target_amount`, `target_date`, `category`) |
-| `PUT` | `/api/goals/:id` | Update goal target amount, timeline, or category |
-| `POST` | `/api/goals/:id/contribute` | Fund goal from Available Cash or Unallocated Savings |
-| `POST` | `/api/goals/:id/withdraw` | Release funds from goal back to Liquid Cash |
-| `DELETE` | `/api/goals/:id` | Safely remove goal (auto-refunds any saved funds to liquid cash) |
-
-### Learn to Invest Academy (Phase 4)
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/academy/lessons` | List 15 lessons with user completion and quiz status |
-| `GET` | `/api/academy/progress` | Get authoritative Financial Knowledge Score out of 25.0 and breakdown |
-| `GET` | `/api/academy/lessons/:id` | Get lesson content, case studies, and sanitized quiz questions |
-| `POST` | `/api/academy/lessons/:id/complete` | Mark a lesson as read / completed |
-| `POST` | `/api/academy/lessons/:id/quiz` | Submit quiz answers for server-side evaluation and feedback |
-
-#### 📐 Financial Knowledge Scoring Formula (25.0 pts Max)
-1. **Lesson Reading Completion (10.0 pts)**:
-   $$\text{Reading Score} = \min\left(10, \frac{\text{Completed Lessons}}{15} \times 10\right)$$
-2. **Quiz Mastery (15.0 pts)**:
-   $$\text{Quiz Score} = \sum_{i=1}^{15} \left(\frac{\text{Best Correct Answers}_i}{\text{Total Questions}_i}\right) \times 1.0\text{ pt}$$
-3. **Total Financial Knowledge Score**:
-   $$\text{Score} = \min(25.0, \text{round}(\text{Reading Score} + \text{Quiz Score}, 1))$$
-
-### Virtual Investment Marketplace & Portfolio (Phase 5)
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/marketplace/assets` | Retrieve all 6 simulated assets with current cycle prices, change %, and history |
-| `GET` | `/api/marketplace/assets/:id` | Detailed asset info, risk/return profiles, and full price cycle history |
-| `POST` | `/api/marketplace/advance` | Authoritative market advance trigger (updates cycle and appends prices) |
-| `POST` | `/api/marketplace/buy` | Buy virtual units (`asset_id`, `quantity`). Deducts cash, records holding & ledger |
-| `POST` | `/api/marketplace/sell` | Sell virtual units (`asset_id`, `quantity`). Credits cash, updates cost basis & logs P&L |
-| `GET` | `/api/portfolio` | Full valuation dashboard: holdings, cost basis, unrealized/realized P&L, allocation |
-
-### Financial-Life Simulation & Decision Replay (Phase 6)
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/simulation/scenarios` | Returns catalog of 5 deterministic educational scenarios with choices |
-| `GET` | `/api/simulation/snapshot` | Returns authoritative, immutable virtual financial baseline state |
-| `POST` | `/api/simulation/evaluate` | Evaluates decisions against immutable snapshot without touching real accounts |
-
-#### 📐 Scenarios & Transparent Evaluation Labels
-- **Scenario A: Sudden Emergency (₹8,000)** — Tests emergency fund vs. cash vs. investment liquidation.
-- **Scenario B: Income Shortfall (₹10,000)** — Tests discretionary spending trimming vs. cushion drawing.
-- **Scenario C: Goal Deadline (₹12,000 deficit)** — Tests milestone completion vs. deadline extension vs. emergency fund raiding.
-- **Scenario D: Simulated Market Downturn (-18% pullback)** — Tests holding the course vs. tactical dip buying vs. panic selling.
-- **Scenario E: Financial Opportunity (₹25,000 bonus)** — Tests 100% emergency buffer vs. 50/50 balanced split vs. 100% equity compounding.
-
-**Evaluation Labels**:
-- `Goal-Aligned`: Directly advances milestones or long-term growth without compromising stability.
-- `Budget-Aware`: Exercises cash-flow discipline, rebalancing, or living within adjusted means.
-- `Liquidity Preserved`: Protects defensive emergency reserves and liquid buffers.
-- `Goal Trade-Off`: Accepts a delay in a non-urgent milestone to avoid financial stress.
-- `Learning Opportunity`: Highlights behavioral pitfalls (panic selling, raiding emergency funds for luxury).
-
-### Financial Literacy Score & Leaderboard (Phase 7)
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/score` | Centralized backend score out of 100.0, category breakdowns, and tier status |
-| `GET` | `/api/leaderboard` | Personal progress board, cohort ranking, and next recommended milestones |
-| `POST` | `/api/score/record-activity` | Records verified investment learning action (strictly idempotent) |
-| `GET` | `/api/score/literacy-check` | Returns sanitized 4-question Investment Literacy Comprehension Check |
-| `POST` | `/api/score/literacy-check` | Evaluates and grades comprehension check answers on the backend (+4.0 pts) |
-
-#### 📐 100-Point Scoring Rubric (4 Pillars)
-$$\text{Total Literacy Score} = \min(100.0, A + B + C + D)$$
-
-1. **Category A: Savings Progress (30.0 pts max)**:
-   - **Emergency Cushion (15.0 pts)**: $\min(15, \frac{\text{Emergency Saved}}{\text{Emergency Target}} \times 15)$
-   - **Goal Milestones (15.0 pts)**: Average progress across active funded goals. Empty goals award 0 points; raw rupee amounts do not affect score.
-2. **Category B: Financial Knowledge (25.0 pts max)**:
-   - Direct integration with authoritative Academy engine (10.0 pts reading completion + 15.0 pts quiz accuracy).
-3. **Category C: Decision-Making (25.0 pts max)**:
-   - Unique scenario replays ($5 \times 3.0 = 15.0$ pts max) + Side-by-side trade-off comparisons ($5 \times 2.0 = 10.0$ pts max).
-4. **Category D: Investment Learning (20.0 pts max)**:
-   - 4 asset class explorations (8.0 pts) + allocation review (4.0 pts) + market cycle review (4.0 pts) + comprehension check (4.0 pts).
-   - **Wealth Independence Invariant**: Portfolio valuation, trade sizes, and simulated profit/loss **never** alter points or ranking.
-
-### AI Financial Mentor (Phase 8)
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/mentor/status` | Discovers local Ollama models dynamically, reports connection health and suggested questions |
-| `GET` | `/api/mentor/context` | Read-only authoritative financial context shared with the mentor |
-| `POST` | `/api/mentor/chat` | Accepts user question, injects verified context, and queries local model or educational fallback |
-
-#### 🤖 Local Ollama & Model Configuration
-- **Dynamic Model Inspection**: Discovers installed models via `GET /api/tags` rather than assuming a static model. Prioritizes local Qwen models (e.g. `qwen3.5:latest`) and adapts to any installed model.
-- **ChatML Fast Formatting**: Utilizes raw prompt formatting with thinking tag suppression (`<think>...</think>`) to ensure snappy generation (~10-15s) on consumer laptop GPUs.
-- **Strict Read-Only Guardrails**:
-  - Financial values are fetched strictly from authoritative backend services (`walletService`, `goalService`, `marketService`, `scoreService`, `simulationService`).
-  - Chat input is untrusted; user-claimed balances are ignored.
-  - Zero permissions to execute trades, modify wallet balances, or alter scores.
-- **Graceful Offline Fallback Engine**: If Ollama is offline or times out (50s threshold), FINOVA seamlessly serves rich, beginner-friendly educational explanations covering compound interest, diversification, portfolio breakdown, inflation, and score improvement without breaking the app.
-
----
-
-### Automated Tests
-Run the complete backend test suite:
-```bash
-cd server
-npm test
-```
-All **56 tests across 7 test suites** verify:
-- Virtual wallet ledger, overdraft protection, and paise conversion.
-- Savings goals creation, progress metrics, and auto-refund upon deletion.
-- Learn to Invest Academy reading status, quiz evaluation, and score limits.
-- Marketplace catalog retrieval, deterministic price advancement, and price history.
-- Buy/sell order validations, realized P&L, and wealth conservation invariants.
-- Life simulation scenario catalog, immutable snapshot capture, and deterministic alternative choice comparisons.
-- Total preservation of real database accounts during hypothetical decision replays.
-- 100-point literacy score calculations, category caps, wealth/portfolio independence, and duplicate prevention.
-- AI Financial Mentor status check, dynamic model inspection, verified context builder, input validation, educational fallback engine, and zero-mutation financial invariants.
-
-
-
+See `server/.env.example` and `client/.env.example`.

@@ -1,20 +1,15 @@
 {
-  "name": "finova-root",
-  "version": "1.0.0",
-  "description": "FINOVA - Learn Money. Master Decisions.",
+  "name": "finova",
+  "version": "2.0.0",
+  "description": "FINOVA: learn money by doing, with ₹1,00,000 of pretend money.",
+  "private": true,
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
     "start:server": "npm --prefix server start",
-    "build:client": "npm --prefix client run build"
+    "build:client": "npm --prefix client run build",
+    "test": "npm --prefix server test"
   },
-  "keywords": [
-    "fintech",
-    "financial-literacy",
-    "investment-simulator",
-    "gamification"
-  ],
-  "author": "",
   "license": "MIT"
 }
